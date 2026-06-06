@@ -45,8 +45,25 @@
             </div>
             <h2>PDF VOICE READER</h2>
             <p>PRO v2 · OCR AI &amp; MULTIFORMAT</p>
-            <div class="loader-progress-container">
+            <div class="loader-progress-container" id="loaderProgressContainer">
                 <div class="loader-progress-fill" id="loaderProgressFill"></div>
+            </div>
+
+            <!-- Formulário de Login -->
+            <div class="login-form-container" id="loginFormContainer" style="display:none;">
+                <div class="login-input-group">
+                    <i class="fa-regular fa-envelope"></i>
+                    <input type="email" id="loginEmail" placeholder="E-mail">
+                </div>
+                <div class="login-input-group">
+                    <i class="fa-regular fa-lock"></i>
+                    <input type="password" id="loginPassword" placeholder="Senha">
+                </div>
+                <button class="btn-login" onclick="app.handleLogin()">Acessar Sistema</button>
+                <div class="login-footer">
+                    <a href="#">Esqueceu a senha?</a>
+                    <span>Não tem conta? <a href="#">Cadastre-se</a></span>
+                </div>
             </div>
         </div>
     </div>
@@ -91,6 +108,9 @@
                 </button>
                 <button class="menu-item" id="menu-marcadores" onclick="app.showView('bookmarks')">
                     <i class="fa-regular fa-bookmark"></i> Marcadores
+                </button>
+                <button class="menu-item" id="menu-anotacoes" onclick="app.showView('annotations')">
+                    <i class="fa-regular fa-comment-dots"></i> Anotações
                 </button>
                 <button class="menu-item" id="menu-estatisticas" onclick="app.showView('stats')">
                     <i class="fa-solid fa-chart-line"></i> Estatísticas
@@ -432,6 +452,16 @@
                                         Frase <span id="current-sentence-num-2">0</span>/<span id="total-sentences-num-2">0</span>
                                     </div>
                                     <div class="playback-buttons-col">
+                                        <div class="speed-selector-wrapper" style="margin-right: 15px;">
+                                            <select id="readerRateSelect" onchange="app.changeRate(this.value)" style="background: none; border: 1px solid #E2E8F0; border-radius: 6px; padding: 4px 8px; font-size: 0.8rem; font-weight: 600; color: #5A6D85; cursor: pointer;">
+                                                <option value="0.5">0.5x</option>
+                                                <option value="0.8">0.8x</option>
+                                                <option value="1.0" selected>1.0x</option>
+                                                <option value="1.2">1.2x</option>
+                                                <option value="1.5">1.5x</option>
+                                                <option value="2.0">2.0x</option>
+                                            </select>
+                                        </div>
                                         <button class="btn-playback-action" onclick="app.restart()" title="Recomeçar (Ctrl+Shift+L)">
                                             <i class="fa-solid fa-backward-step"></i>
                                         </button>
@@ -459,6 +489,12 @@
 
                     <!-- COLUNA 3: Ferramentas -->
                     <div class="workspace-col-right">
+                        <h3>Anotações Rápidas</h3>
+                        <div class="quick-note-area" style="margin-bottom: 20px;">
+                            <textarea id="quickNoteInput" placeholder="Escreva uma nota rápida sobre esta frase..." style="width: 100%; height: 100px; padding: 10px; border-radius: 8px; border: 1px solid #E2E8F0; font-size: 0.8rem; resize: none; margin-bottom: 10px; background: #F8FAFC;"></textarea>
+                            <button class="btn btn-primary" onclick="app.saveQuickNote()" style="width: 100%; font-size: 0.75rem; padding: 8px;">Salvar Nota</button>
+                        </div>
+
                         <h3>Ferramentas</h3>
                         <div class="tools-buttons-stack">
                             <button class="tool-btn" onclick="app.toggleSettingsDrawer()">
@@ -520,6 +556,24 @@
             </div>
 
             <!-- ==================================================
+                 VIEW: ANOTAÇÕES
+            ================================================== -->
+            <div class="app-view" id="view-annotations">
+                <div class="dashboard-scroll-container">
+                    <div class="dashboard-header">
+                        <div class="header-welcome">
+                            <h2>Minhas Anotações</h2>
+                            <p>Todas as notas e reflexões de suas leituras.</p>
+                        </div>
+                    </div>
+                    <div id="annotationsViewContent" class="library-grid-container">
+                        <!-- Preenchido dinamicamente -->
+                        <p style="color:#8A9FB4;text-align:center;padding:40px 0;grid-column:1/-1;">Carregando suas anotações...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================================================
                  VIEW: ESTATÍSTICAS
             ================================================== -->
             <div class="app-view" id="view-stats">
@@ -530,18 +584,36 @@
                             <p>Acompanhe seu progresso de leitura.</p>
                         </div>
                     </div>
-                    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;">
-                        <div style="background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:24px;text-align:center;">
-                            <div style="font-size:2rem;font-weight:800;color:#2E5BFF;" id="statTotalDocs">0</div>
+                    <div class="stats-cards-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:20px;">
+                        <div class="stat-card" style="background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:24px;text-align:center;box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+                            <div class="stat-icon" style="font-size: 1.5rem; color: #2E5BFF; margin-bottom: 10px;"><i class="fa-solid fa-book"></i></div>
+                            <div style="font-size:2rem;font-weight:800;color:#1B2F4D;" id="statTotalDocs">0</div>
                             <div style="font-size:0.85rem;color:#5A6D85;margin-top:4px;">Documentos na biblioteca</div>
                         </div>
-                        <div style="background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:24px;text-align:center;">
-                            <div style="font-size:2rem;font-weight:800;color:#00B488;" id="statTotalSentences">0</div>
+                        <div class="stat-card" style="background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:24px;text-align:center;box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+                            <div class="stat-icon" style="font-size: 1.5rem; color: #00B488; margin-bottom: 10px;"><i class="fa-solid fa-microphone-lines"></i></div>
+                            <div style="font-size:2rem;font-weight:800;color:#1B2F4D;" id="statTotalSentences">0</div>
                             <div style="font-size:0.85rem;color:#5A6D85;margin-top:4px;">Frases lidas no total</div>
                         </div>
-                        <div style="background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:24px;text-align:center;">
-                            <div style="font-size:2rem;font-weight:800;color:#FFB300;" id="statTotalBookmarks">0</div>
+                        <div class="stat-card" style="background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:24px;text-align:center;box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+                            <div class="stat-icon" style="font-size: 1.5rem; color: #FFB300; margin-bottom: 10px;"><i class="fa-solid fa-bookmark"></i></div>
+                            <div style="font-size:2rem;font-weight:800;color:#1B2F4D;" id="statTotalBookmarks">0</div>
                             <div style="font-size:0.85rem;color:#5A6D85;margin-top:4px;">Marcadores salvos</div>
+                        </div>
+                        <div class="stat-card" style="background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:24px;text-align:center;box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+                            <div class="stat-icon" style="font-size: 1.5rem; color: #6366F1; margin-bottom: 10px;"><i class="fa-solid fa-clock"></i></div>
+                            <div style="font-size:2rem;font-weight:800;color:#1B2F4D;" id="statTotalTime">0h 0m</div>
+                            <div style="font-size:0.85rem;color:#5A6D85;margin-top:4px;">Tempo total de audição</div>
+                        </div>
+                        <div class="stat-card" style="background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:24px;text-align:center;box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+                            <div class="stat-icon" style="font-size: 1.5rem; color: #F59E0B; margin-bottom: 10px;"><i class="fa-solid fa-fire"></i></div>
+                            <div style="font-size:2rem;font-weight:800;color:#1B2F4D;" id="statDailyStreak">0 dias</div>
+                            <div style="font-size:0.85rem;color:#5A6D85;margin-top:4px;">Ofensiva atual</div>
+                        </div>
+                        <div class="stat-card" style="background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:24px;text-align:center;box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+                            <div class="stat-icon" style="font-size: 1.5rem; color: #10B981; margin-bottom: 10px;"><i class="fa-solid fa-check-double"></i></div>
+                            <div style="font-size:2rem;font-weight:800;color:#1B2F4D;" id="statFinishedDocs">0</div>
+                            <div style="font-size:0.85rem;color:#5A6D85;margin-top:4px;">Documentos concluídos</div>
                         </div>
                     </div>
                 </div>

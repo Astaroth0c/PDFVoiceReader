@@ -160,23 +160,63 @@ class App {
         return new Promise(resolve => {
             const loader = document.getElementById('initialLoader');
             const fill = document.getElementById('loaderProgressFill');
+            const container = document.getElementById('loaderProgressContainer');
+            const loginForm = document.getElementById('loginFormContainer');
             const layout = document.getElementById('appLayout');
+
             if (!loader) { if (layout) layout.style.display = 'flex'; resolve(); return; }
+
             let pct = 0;
             const interval = setInterval(() => {
-                pct += Math.random() * 14 + 4;
+                pct += Math.random() * 15 + 5;
                 if (pct >= 100) pct = 100;
                 if (fill) fill.style.width = pct + '%';
+
                 if (pct >= 100) {
                     clearInterval(interval);
                     setTimeout(() => {
-                        loader.classList.add('loaded');
-                        if (layout) layout.style.display = 'flex';
-                        setTimeout(() => { loader.style.display = 'none'; resolve(); }, 650);
-                    }, 300);
+                        // Esconde barra de progresso e mostra login
+                        if (container) container.style.display = 'none';
+                        if (loginForm) {
+                            loginForm.style.display = 'flex';
+                            // Salva o resolve para ser chamado após o login
+                            this._splashResolve = resolve;
+                        } else {
+                            // Se não houver form de login, prossegue direto
+                            this.transitionFromSplash(resolve);
+                        }
+                    }, 400);
                 }
-            }, 80);
+            }, 60);
         });
+    }
+
+    handleLogin() {
+        // Simulação de login
+        const email = document.getElementById('loginEmail').value;
+        const pass = document.getElementById('loginPassword').value;
+
+        if (email && pass) {
+            this.showToast('Login realizado com sucesso!', 'success');
+            if (this._splashResolve) {
+                this.transitionFromSplash(this._splashResolve);
+            }
+        } else {
+            this.showToast('Por favor, preencha todos os campos.', 'danger');
+        }
+    }
+
+    transitionFromSplash(resolve) {
+        const loader = document.getElementById('initialLoader');
+        const layout = document.getElementById('appLayout');
+
+        loader.classList.add('loaded');
+        if (layout) layout.style.display = 'flex';
+
+        setTimeout(() => {
+            loader.style.display = 'none';
+            if (resolve) resolve();
+        }, 650);
     }
 
     showFileProtocolWarning() {
@@ -602,18 +642,23 @@ class App {
         const prog = doc.lastReadIndex && doc.totalSentences ? Math.round((doc.lastReadIndex / doc.totalSentences) * 100) : 0;
         const date = doc.lastReadDate ? new Date(doc.lastReadDate).toLocaleDateString('pt-BR') : 'Nunca';
         const name = doc.fileName.replace(/\.[^/.]+$/, '');
+        const escapedId = this.escapeHTML(doc.id);
+        const escapedName = this.escapeHTML(name);
+        const escapedFileName = this.escapeHTML(doc.fileName);
+        const escapedExt = this.escapeHTML(ext);
+
         return `<div class="book-card-premium">
             <div class="book-cover-premium" style="background:${palettes[ci]};">
-                <span class="cover-badge">${ext}</span>
-                <span class="cover-title">${name}</span>
-                <span class="cover-format-badge">${ext}</span>
+                <span class="cover-badge">${escapedExt}</span>
+                <span class="cover-title">${escapedName}</span>
+                <span class="cover-format-badge">${escapedExt}</span>
             </div>
             <div class="cover-hover-overlay">
-                <button class="btn-overlay-play" onclick="app.loadDocument('${doc.id}')"><i class="fa-solid fa-play"></i></button>
-                <button class="btn-overlay-delete" onclick="app.deleteDocument('${doc.id}',event)"><i class="fa-solid fa-trash-can"></i></button>
+                <button class="btn-overlay-play" onclick="app.loadDocument('${escapedId}')"><i class="fa-solid fa-play"></i></button>
+                <button class="btn-overlay-delete" onclick="app.deleteDocument('${escapedId}',event)"><i class="fa-solid fa-trash-can"></i></button>
             </div>
             <div class="book-details-area">
-                <h4 title="${doc.fileName}">${name}</h4>
+                <h4 title="${escapedFileName}">${escapedName}</h4>
                 <p>${date} · ${doc.totalPages||'?'} págs</p>
                 <div class="book-card-progress">
                     <div class="book-card-progress-bar"><div class="book-card-progress-fill" style="width:${prog}%"></div></div>
@@ -634,22 +679,26 @@ class App {
         const prog = doc.lastReadIndex && doc.totalSentences ? Math.round((doc.lastReadIndex / doc.totalSentences) * 100) : 0;
         const date = doc.lastReadDate ? new Date(doc.lastReadDate).toLocaleDateString('pt-BR') : 'N/A';
         const name = doc.fileName.replace(/\.[^/.]+$/, '');
+        const escapedId = this.escapeHTML(doc.id);
+        const escapedName = this.escapeHTML(name);
+        const escapedExt = this.escapeHTML(ext);
+
         card.innerHTML = `
             <div class="book-cover-premium" style="background:${palettes[ci]};">
-                <span class="cover-badge">${ext}</span>
-                <span class="cover-title">${name}</span>
+                <span class="cover-badge">${escapedExt}</span>
+                <span class="cover-title">${escapedName}</span>
             </div>
             <div class="continue-info">
                 <span class="tag-hero">Continue de onde parou</span>
-                <h3>${name}</h3>
+                <h3>${escapedName}</h3>
                 <p class="pages-read">${doc.totalPages||'?'} páginas &middot; ${date}</p>
                 <div class="continue-progress-row">
                     <div class="continue-progress-bar"><div class="continue-progress-fill" style="width:${prog}%"></div></div>
                     <span>${prog}%</span>
                 </div>
                 <div class="continue-btn-group">
-                    <button class="btn-play-hero" onclick="app.loadDocument('${doc.id}')"><i class="fa-solid fa-play"></i> Continuar</button>
-                    <button class="btn-icon-hero" onclick="app.deleteDocument('${doc.id}',event)" title="Excluir"><i class="fa-solid fa-trash-can"></i></button>
+                    <button class="btn-play-hero" onclick="app.loadDocument('${escapedId}')"><i class="fa-solid fa-play"></i> Continuar</button>
+                    <button class="btn-icon-hero" onclick="app.deleteDocument('${escapedId}',event)" title="Excluir"><i class="fa-solid fa-trash-can"></i></button>
                 </div>
             </div>`;
     }
@@ -661,9 +710,13 @@ class App {
         list.innerHTML = docs.map(doc => {
             const active = this.state.currentDoc && this.state.currentDoc.id === doc.id;
             const name = doc.fileName.replace(/\.[^/.]+$/, '');
-            return `<div class="list-book-item ${active ? 'active' : ''}" onclick="app.loadDocument('${doc.id}')">
+            const escapedId = this.escapeHTML(doc.id);
+            const escapedName = this.escapeHTML(name);
+            const escapedFileName = this.escapeHTML(doc.fileName);
+            const ext = doc.fileName.split('.').pop().toUpperCase();
+            return `<div class="list-book-item ${active ? 'active' : ''}" onclick="app.loadDocument('${escapedId}')">
                 <div class="list-book-icon"><i class="${this.getFileIconClass(doc.fileName)}"></i></div>
-                <div class="list-book-info"><h4 title="${doc.fileName}">${name}</h4><span>${doc.fileName.split('.').pop().toUpperCase()} · ${doc.totalPages||'?'} págs</span></div>
+                <div class="list-book-info"><h4 title="${escapedFileName}">${escapedName}</h4><span>${this.escapeHTML(ext)} · ${doc.totalPages||'?'} págs</span></div>
             </div>`;
         }).join('');
     }
@@ -673,15 +726,64 @@ class App {
         const value = document.getElementById('dailyProgressValue');
         const pagesEl = document.getElementById('dailyPagesRead');
         const streakEl = document.getElementById('dailyStreak');
+
         const total = docs ? docs.length : 0;
-        const pct = Math.min(Math.round((total / Math.max(total, 5)) * 100), 100);
+
+        // Simulação de cálculo de estatísticas baseada nos dados reais
+        let totalSentences = 0;
+        let finishedDocs = 0;
+        let totalBookmarks = 0;
+
+        docs.forEach(d => {
+            totalSentences += (d.lastReadIndex || 0);
+            if (d.lastReadIndex && d.totalSentences && d.lastReadIndex >= d.totalSentences - 1) {
+                finishedDocs++;
+            }
+        });
+
+        // Atualiza Widgets da Sidebar
+        const goal = 30; // meta de 30 min (simulado)
+        const currentMin = Math.round(totalSentences / 150); // 150 palavras por min, aprox 1 min por 150 frases
+        const pct = Math.min(Math.round((currentMin / goal) * 100), 100);
         const circ = 188.5;
+
         if (circle) circle.style.strokeDashoffset = circ - (pct / 100) * circ;
         if (value) value.innerText = pct + '%';
-        if (pagesEl) pagesEl.innerText = `${total} doc${total !== 1 ? 's' : ''} na biblioteca`;
-        if (streakEl) streakEl.innerText = `📚 ${total} documento${total !== 1 ? 's' : ''}`;
-        const statTotal = document.getElementById('statTotalDocs');
-        if (statTotal) statTotal.innerText = total;
+        if (pagesEl) pagesEl.innerText = `${currentMin} / ${goal} min lidos hoje`;
+        if (streakEl) streakEl.innerText = `🔥 1 dia seguido`; // Simulado
+
+        // Atualiza View de Estatísticas
+        const elTotalDocs = document.getElementById('statTotalDocs');
+        const elTotalSentences = document.getElementById('statTotalSentences');
+        const elTotalTime = document.getElementById('statTotalTime');
+        const elStreak = document.getElementById('statDailyStreak');
+        const elFinished = document.getElementById('statFinishedDocs');
+
+        if (elTotalDocs) elTotalDocs.innerText = total;
+        if (elTotalSentences) elTotalSentences.innerText = totalSentences;
+        if (elFinished) elFinished.innerText = finishedDocs;
+        if (elStreak) elStreak.innerText = "1 dia";
+        if (elTotalTime) {
+            const h = Math.floor(currentMin / 60);
+            const m = currentMin % 60;
+            elTotalTime.innerText = `${h}h ${m}m`;
+        }
+
+        // Busca total de marcadores de todos os docs
+        this._updateTotalBookmarksStat(docs);
+    }
+
+    async _updateTotalBookmarksStat(docs) {
+        let total = 0;
+        for (const doc of docs) {
+            try {
+                const res = await fetch(`/api/documents/${doc.id}/bookmarks`);
+                const bookmarks = await res.json();
+                total += bookmarks.length;
+            } catch (e) {}
+        }
+        const el = document.getElementById('statTotalBookmarks');
+        if (el) el.innerText = total;
     }
 
     getFileIconClass(fileName) {
@@ -1024,7 +1126,12 @@ class App {
 
     changeRate(val) {
         this.state.rate = parseFloat(val);
-        this.dom.rateVal.innerText = `${this.state.rate.toFixed(1)}x`;
+        if (this.dom.rateSelect) this.dom.rateSelect.value = this.state.rate;
+        if (this.dom.rateVal) this.dom.rateVal.innerText = `${this.state.rate.toFixed(1)}x`;
+
+        const readerRate = document.getElementById('readerRateSelect');
+        if (readerRate) readerRate.value = this.state.rate;
+
         this.saveSettings({ rate: this.state.rate });
         if (this.state.isPlaying) {
             const wasPlaying = this.state.isPlaying;
@@ -1425,6 +1532,38 @@ class App {
         this.dom.noteText.value = '';
     }
 
+    async saveQuickNote() {
+        const index = this.state.currentIndex;
+        const noteTextVal = document.getElementById('quickNoteInput').value.trim();
+
+        if (index === null || !this.state.currentDoc) {
+            this.showToast('Abra um documento para salvar notas.', 'danger');
+            return;
+        }
+
+        if (!noteTextVal) {
+            this.showToast('Escreva algo na nota.', 'danger');
+            return;
+        }
+
+        const existing = this.state.annotations.find(a => a.sentenceIndex === index);
+        const color = existing ? existing.color : 'highlight-yellow';
+
+        try {
+            await fetch(`/api/documents/${this.state.currentDoc.id}/annotations`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sentenceIndex: index, color, note: noteTextVal })
+            });
+
+            this.showToast('Nota rápida salva!');
+            document.getElementById('quickNoteInput').value = '';
+            await this.loadAnnotations();
+        } catch (e) {
+            this.showToast('Erro ao salvar nota.', 'danger');
+        }
+    }
+
     async saveNote() {
         const index = this.state.selectedSentenceIndex;
         const noteTextVal = this.dom.noteText.value.trim();
@@ -1657,15 +1796,169 @@ class App {
     showView(viewName) {
         document.querySelectorAll('.app-view').forEach(v => { v.classList.remove('active'); v.style.display = 'none'; });
         document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
-        const viewMap = { dashboard:'view-dashboard', library:'view-library', reader:'view-reader', bookmarks:'view-bookmarks', stats:'view-stats' };
-        const menuMap = { dashboard:'menu-inicio', library:'menu-biblioteca', reader:'menu-leitura', bookmarks:'menu-marcadores', stats:'menu-estatisticas' };
+        const viewMap = { dashboard:'view-dashboard', library:'view-library', reader:'view-reader', bookmarks:'view-bookmarks', annotations: 'view-annotations', stats:'view-stats' };
+        const menuMap = { dashboard:'menu-inicio', library:'menu-biblioteca', reader:'menu-leitura', bookmarks:'menu-marcadores', annotations: 'menu-anotacoes', stats:'menu-estatisticas' };
+
         const viewEl = document.getElementById(viewMap[viewName]);
-        if (viewEl) { viewEl.style.display = viewName === 'reader' ? 'flex' : 'block'; viewEl.classList.add('active'); }
+        if (viewEl) {
+            viewEl.style.display = viewName === 'reader' ? 'flex' : 'block';
+            viewEl.classList.add('active');
+        }
+
         const menuEl = document.getElementById(menuMap[viewName]);
         if (menuEl) menuEl.classList.add('active');
+
         const readerMenu = document.getElementById('menu-leitura');
         if (readerMenu) readerMenu.style.display = this.state.currentDoc ? 'flex' : 'none';
+
         if (viewName === 'dashboard' || viewName === 'library') this.loadRecentFiles();
+        if (viewName === 'annotations') this.renderAllAnnotations();
+        if (viewName === 'bookmarks') this.renderAllBookmarks();
+    }
+
+    async renderAllBookmarks() {
+        const container = document.getElementById('bookmarksViewContent');
+        if (!container) return;
+
+        try {
+            const docsRes = await fetch('/api/documents');
+            const docs = await docsRes.json();
+
+            let allHtml = '';
+            let totalFound = 0;
+
+            for (const dInfo of docs) {
+                const res = await fetch(`/api/documents/${dInfo.id}/bookmarks`);
+                const bookmarks = await res.json();
+
+                if (bookmarks.length > 0) {
+                    totalFound += bookmarks.length;
+                    const escapedFileName = this.escapeHTML(dInfo.fileName);
+                    const escapedId = this.escapeHTML(dInfo.id);
+
+                    allHtml += `
+                        <div class="bookmark-group" style="margin-bottom: 25px;">
+                            <h3 style="font-size: 1.1rem; color: #F59E0B; margin-bottom: 12px; border-bottom: 1px solid #EDEFF3; padding-bottom: 5px;">
+                                <i class="fa-solid fa-book-bookmark"></i> ${escapedFileName}
+                            </h3>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px;">
+                                ${bookmarks.map(bm => `
+                                    <div class="bookmark-item" onclick="app.loadDocument('${escapedId}').then(() => app.jumpToSentence(${bm.sentenceIndex}))" style="background: white; border: 1px solid #E2E8F0; padding: 12px; border-radius: 10px; cursor: pointer;">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                                            <small style="color: #8A9FB4; font-weight: 600;">Frase ${bm.sentenceIndex + 1}</small>
+                                            <i class="fa-solid fa-trash-can" onclick="event.stopPropagation(); app.deleteGlobalBookmark('${escapedId}', ${bm.sentenceIndex})" style="color: #FF4D4D; font-size: 0.8rem; padding: 5px;"></i>
+                                        </div>
+                                        <p style="font-size: 0.85rem; color: #1B2F4D; line-height: 1.4;">"${this.escapeHTML(bm.text)}"</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            if (totalFound === 0) {
+                container.innerHTML = '<p style="color:#8A9FB4;text-align:center;padding:40px 0;">Você ainda não possui marcadores salvos.</p>';
+            } else {
+                container.innerHTML = `<div style="background: #fff; border-radius: 16px; border: 1px solid #E2E8F0; padding: 20px;">${allHtml}</div>`;
+            }
+        } catch (e) {
+            console.error(e);
+            container.innerHTML = '<p style="color:#FF4D4D;text-align:center;padding:40px 0;">Erro ao carregar marcadores.</p>';
+        }
+    }
+
+    async deleteGlobalBookmark(docId, sentenceIndex) {
+        if (!confirm('Excluir este marcador?')) return;
+        try {
+            await fetch(`/api/documents/${docId}/bookmarks/${sentenceIndex}`, { method: 'DELETE' });
+            this.showToast('Marcador removido.');
+            this.renderAllBookmarks();
+        } catch (e) {
+            this.showToast('Erro ao excluir.', 'danger');
+        }
+    }
+
+    async renderAllAnnotations() {
+        const container = document.getElementById('annotationsViewContent');
+        if (!container) return;
+
+        try {
+            const docsRes = await fetch('/api/documents');
+            const docs = await docsRes.json();
+
+            let allAnnotationsHtml = '';
+            let totalFound = 0;
+
+            // Fetch annotations and relevant docs in parallel
+            const results = await Promise.all(docs.map(async (dInfo) => {
+                const annRes = await fetch(`/api/documents/${dInfo.id}/annotations`);
+                const annotations = await annRes.json();
+                const docNotes = annotations.filter(a => a.note);
+
+                if (docNotes.length > 0) {
+                    const docFullRes = await fetch(`/api/documents/${dInfo.id}`);
+                    const docFull = await docFullRes.json();
+                    return { docFull, docNotes };
+                }
+                return null;
+            }));
+
+            for (const res of results) {
+                if (!res) continue;
+                const { docFull, docNotes } = res;
+                totalFound += docNotes.length;
+
+                const escapedFileName = this.escapeHTML(docFull.fileName);
+                const escapedDocId = this.escapeHTML(docFull.id);
+
+                allAnnotationsHtml += `
+                    <div class="annotation-group" style="grid-column: 1 / -1; margin-top: 20px;">
+                        <h3 style="font-size: 1.1rem; color: var(--accent); margin-bottom: 15px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px;">
+                            <i class="fa-solid fa-book"></i> ${escapedFileName}
+                        </h3>
+                        <div class="annotation-cards-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px;">
+                            ${docNotes.map(ann => {
+                                const preview = docFull.sentences[ann.sentenceIndex] || "Texto não disponível";
+                                return `
+                                <div class="note-panel-item" onclick="app.loadDocument('${escapedDocId}').then(() => app.jumpToSentence(${ann.sentenceIndex}))" style="background: white; border: 1px solid #E2E8F0; padding: 15px; border-radius: 12px; cursor: pointer;">
+                                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                                        <small style="color: var(--text-muted); font-weight: 600;">Frase ${ann.sentenceIndex + 1}</small>
+                                        <span style="width: 12px; height: 12px; border-radius: 50%; background: ${this._getHighlightColor(ann.color)}"></span>
+                                    </div>
+                                    <p style="font-size: 0.85rem; color: var(--text-secondary); font-style: italic; margin-bottom: 10px; border-left: 3px solid #EDEFF3; padding-left: 10px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
+                                        "${this.escapeHTML(preview)}"
+                                    </p>
+                                    <div style="background: #F8FAFC; padding: 10px; border-radius: 8px; font-size: 0.9rem; color: var(--text-primary); border-left: 3px solid var(--accent);">
+                                        <i class="fa-regular fa-comment"></i> ${this.escapeHTML(ann.note)}
+                                    </div>
+                                </div>
+                            `;}).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (totalFound === 0) {
+                container.innerHTML = '<p style="color:#8A9FB4;text-align:center;padding:40px 0;grid-column:1/-1;">Você ainda não possui anotações em nenhum documento.</p>';
+            } else {
+                container.innerHTML = allAnnotationsHtml;
+            }
+
+        } catch (e) {
+            console.error('Erro ao carregar anotações:', e);
+            container.innerHTML = '<p style="color:#FF4D4D;text-align:center;padding:40px 0;grid-column:1/-1;">Erro ao carregar anotações.</p>';
+        }
+    }
+
+    _getHighlightColor(colorClass) {
+        switch(colorClass) {
+            case 'highlight-yellow': return '#FFEB3B';
+            case 'highlight-green': return '#4CAF50';
+            case 'highlight-blue': return '#2196F3';
+            case 'highlight-pink': return '#E91E63';
+            default: return '#FFEB3B';
+        }
     }
 
     goHome() {
@@ -1858,6 +2151,16 @@ class App {
             this.dom.ocrBadge.style.display = 'none';
             this.dom.loadingProgressContainer.style.display = 'none';
         }
+    }
+
+    escapeHTML(str) {
+        if (!str) return "";
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
     }
 
     showToast(msg, type = 'info') {
