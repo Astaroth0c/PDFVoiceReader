@@ -1,0 +1,6 @@
+Olá, este é um arquivo de teste de leitura.
+O leitor de PDF agora suporta múltiplos formatos.
+Isso inclui arquivos TXT, EPUB, Word, RTF e muitos outros!
+Esperamos que a experiência de áudio seja excelente.
+Esta é a última linha da primeira página virtual de teste.
+Esta linha inicia um parágrafo que deve fazer parte do teste de fluxo de leitura.

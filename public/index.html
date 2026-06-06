@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Voice Reader Pro v2 | Leitor Multiformato com IA</title>
+    <meta name="description" content="Leitor multiformato com voz, OCR inteligente, suporte a PDF, EPUB, DOCX e mais. Experiência premium de leitura com narração por IA.">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Roboto:wght@300;400;500;700&family=EB+Garamond:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet">
+    <!-- Fonte OpenDyslexic -->
+    <link href="https://fonts.cdnfonts.com/css/open-dyslexic" rel="stylesheet">
+
+    <!-- Bibliotecas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <!-- CSS Externo -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+
+    <!-- ============================================================
+         TELA DE CARREGAMENTO INICIAL (Splash Screen)
+    ============================================================ -->
+    <div class="initial-loader" id="initialLoader">
+        <div class="loader-bg-glow"></div>
+        <div class="loader-content">
+            <div class="loader-logo">
+                <div class="logo-doc-shape">
+                    <div class="logo-line"></div>
+                    <div class="logo-line"></div>
+                    <div class="logo-line"></div>
+                </div>
+                <div class="logo-waves">
+                    <div class="wave-bar bar-1"></div>
+                    <div class="wave-bar bar-2"></div>
+                    <div class="wave-bar bar-3"></div>
+                    <div class="wave-bar bar-4"></div>
+                    <div class="wave-bar bar-5"></div>
+                </div>
+            </div>
+            <h2>PDF VOICE READER</h2>
+            <p>PRO v2 · OCR AI &amp; MULTIFORMAT</p>
+            <div class="loader-progress-container">
+                <div class="loader-progress-fill" id="loaderProgressFill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         APP LAYOUT PRINCIPAL (Sidebar + Main)
+    ============================================================ -->
+    <div class="app-layout" id="appLayout" style="display:none;">
+
+        <!-- SIDEBAR ESQUERDA -->
+        <aside class="app-sidebar" id="appSidebar">
+            <!-- Logo / Brand -->
+            <div class="sidebar-brand">
+                <div class="brand-logo">
+                    <div class="brand-logo-doc">
+                        <div class="logo-line"></div>
+                        <div class="logo-line"></div>
+                        <div class="logo-line"></div>
+                    </div>
+                    <div class="brand-logo-waves">
+                        <div class="b-wave"></div>
+                        <div class="b-wave"></div>
+                        <div class="b-wave"></div>
+                    </div>
+                </div>
+                <div class="brand-text">
+                    <h2>Voice Reader</h2>
+                    <span>PRO v2</span>
+                </div>
+            </div>
+
+            <!-- Menu de Navegação -->
+            <nav class="sidebar-menu" id="sidebarMenu">
+                <button class="menu-item active" id="menu-inicio" onclick="app.showView('dashboard')">
+                    <i class="fa-solid fa-house"></i> Início
+                </button>
+                <button class="menu-item" id="menu-biblioteca" onclick="app.showView('library')">
+                    <i class="fa-solid fa-layer-group"></i> Biblioteca
+                </button>
+                <button class="menu-item" id="menu-leitura" onclick="app.showView('reader')" style="display:none;" id="menu-leitura">
+                    <i class="fa-solid fa-book-open-reader"></i> Leitura
+                </button>
+                <button class="menu-item" id="menu-marcadores" onclick="app.showView('bookmarks')">
+                    <i class="fa-regular fa-bookmark"></i> Marcadores
+                </button>
+                <button class="menu-item" id="menu-estatisticas" onclick="app.showView('stats')">
+                    <i class="fa-solid fa-chart-line"></i> Estatísticas
+                </button>
+                <button class="menu-item" id="menu-configuracoes" onclick="app.toggleSettingsDrawer()">
+                    <i class="fa-solid fa-sliders"></i> Configurações
+                </button>
+                <button class="menu-item" id="menu-atalhos" onclick="app.toggleShortcutsModal()">
+                    <i class="fa-solid fa-keyboard"></i> Atalhos
+                </button>
+            </nav>
+
+            <!-- Widget de Progresso Diário -->
+            <div class="daily-progress-widget">
+                <div class="widget-circle-area">
+                    <svg class="progress-ring" width="76" height="76">
+                        <circle cx="38" cy="38" r="30" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="6"/>
+                        <circle id="dailyRingCircle" class="progress-ring-circle" cx="38" cy="38" r="30"
+                            fill="none" stroke="#2E5BFF" stroke-width="6"
+                            stroke-dasharray="188.5" stroke-dashoffset="188.5"
+                            stroke-linecap="round"/>
+                    </svg>
+                    <div class="progress-ring-value" id="dailyProgressValue">0%</div>
+                </div>
+                <div class="widget-info">
+                    <h4>Meta Diária</h4>
+                    <p id="dailyPagesRead">0 / 30 min lidos</p>
+                    <span id="dailyStreak">🔥 0 dias seguidos</span>
+                </div>
+                <button class="btn-stats-link" onclick="app.showView('stats')">Ver estatísticas →</button>
+            </div>
+        </aside>
+
+        <!-- ÁREA PRINCIPAL (Views) -->
+        <main class="app-main" id="appMain">
+
+            <!-- ==================================================
+                 VIEW: DASHBOARD (Início)
+            ================================================== -->
+            <div class="app-view active" id="view-dashboard">
+                <div class="dashboard-scroll-container">
+
+                    <!-- Cabeçalho do Dashboard -->
+                    <div class="dashboard-header">
+                        <div class="header-welcome">
+                            <h2 id="dashWelcomeTitle">Bem-vindo de volta! 👋</h2>
+                            <p id="dashWelcomeSubtitle">Continue de onde parou ou comece um novo documento.</p>
+                        </div>
+                        <div class="header-right">
+                            <div class="search-bar-premium">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="dashSearchInput" placeholder="Buscar na biblioteca..." oninput="app.filterLibrary(this.value)">
+                            </div>
+                            <button class="btn btn-primary" onclick="document.getElementById('fileInputDash').click()" style="padding:10px 20px;font-size:0.85rem;border-radius:8px;display:flex;align-items:center;gap:8px;white-space:nowrap;">
+                                <i class="fa-solid fa-plus"></i> Novo Documento
+                            </button>
+                            <input type="file" id="fileInputDash" accept=".pdf,.epub,.doc,.docx,.rtf,.mobi,.azw3,.fb2,.odt,.txt,.chm,.djvu" style="display:none;" onchange="app.handleFileSelect(this)">
+                        </div>
+                    </div>
+
+                    <!-- Grid Principal do Dashboard -->
+                    <div class="dashboard-grid">
+
+                        <!-- Card: Continue lendo -->
+                        <div class="continue-reading-card" id="continueReadingCard">
+                            <!-- Preenchido dinamicamente pelo JS -->
+                            <div class="continue-card-placeholder" id="continueCardPlaceholder">
+                                <i class="fa-solid fa-book-open"></i>
+                                <h4>Nenhum documento aberto</h4>
+                                <p>Carregue um arquivo para começar a ouvir.</p>
+                            </div>
+                        </div>
+
+                        <!-- Card: Ações Rápidas -->
+                        <div class="quick-actions-card">
+                            <h3>Ações Rápidas</h3>
+                            <div class="quick-actions-grid">
+                                <div class="quick-action-item" onclick="document.getElementById('fileInputDash').click()">
+                                    <div class="quick-action-icon bg-blue"><i class="fa-solid fa-file-arrow-up"></i></div>
+                                    <div class="quick-action-info">
+                                        <h4>Abrir Arquivo</h4>
+                                        <p>PDF, EPUB, DOCX...</p>
+                                    </div>
+                                </div>
+                                <div class="quick-action-item" onclick="app.showView('bookmarks')">
+                                    <div class="quick-action-icon bg-orange"><i class="fa-regular fa-bookmark"></i></div>
+                                    <div class="quick-action-info">
+                                        <h4>Marcadores</h4>
+                                        <p>Seus pontos salvos</p>
+                                    </div>
+                                </div>
+                                <div class="quick-action-item" onclick="app.toggleSettingsDrawer()">
+                                    <div class="quick-action-icon bg-indigo"><i class="fa-solid fa-sliders"></i></div>
+                                    <div class="quick-action-info">
+                                        <h4>Configurações</h4>
+                                        <p>Voz, fonte, tema...</p>
+                                    </div>
+                                </div>
+                                <div class="quick-action-item" onclick="app.showView('stats')">
+                                    <div class="quick-action-icon bg-teal"><i class="fa-solid fa-chart-line"></i></div>
+                                    <div class="quick-action-info">
+                                        <h4>Estatísticas</h4>
+                                        <p>Seu progresso</p>
+                                    </div>
+                                </div>
+                                <div class="quick-action-item" onclick="app.toggleShortcutsModal()">
+                                    <div class="quick-action-icon bg-purple"><i class="fa-solid fa-keyboard"></i></div>
+                                    <div class="quick-action-info">
+                                        <h4>Atalhos</h4>
+                                        <p>Teclas de controle</p>
+                                    </div>
+                                </div>
+                                <div class="quick-action-item" onclick="app.toggleTheme()">
+                                    <div class="quick-action-icon bg-green"><i class="fa-solid fa-circle-half-stroke"></i></div>
+                                    <div class="quick-action-info">
+                                        <h4>Alternar Tema</h4>
+                                        <p>Claro / Escuro</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Seção: Biblioteca Recente -->
+                    <div class="dashboard-library-section">
+                        <div class="library-section-header">
+                            <h3>Documentos Recentes</h3>
+                            <button class="btn-text-link" onclick="app.showView('library')">Ver todos →</button>
+                        </div>
+                        <!-- Drop Zone integrada na biblioteca quando vazia -->
+                        <div id="dashLibraryGrid" class="library-grid-container">
+                            <!-- Preenchido dinamicamente -->
+                        </div>
+                    </div>
+
+                    <!-- Banner de Recursos -->
+                    <div class="dashboard-banner-features">
+                        <div class="banner-feature-item">
+                            <i class="fa-solid fa-waveform-lines feature-icon"></i>
+                            <div>
+                                <h4>Narração com IA</h4>
+                                <p>Vozes naturais com cadência humana via Web Speech API.</p>
+                            </div>
+                        </div>
+                        <div class="banner-feature-item">
+                            <i class="fa-solid fa-file-magnifying-glass feature-icon"></i>
+                            <div>
+                                <h4>OCR Inteligente</h4>
+                                <p>Extração de texto em PDFs escaneados via Tesseract.js.</p>
+                            </div>
+                        </div>
+                        <div class="banner-feature-item">
+                            <i class="fa-solid fa-layer-group feature-icon"></i>
+                            <div>
+                                <h4>Multiformato</h4>
+                                <p>Suporte a PDF, EPUB, DOCX, ODT, TXT, MOBI e mais.</p>
+                            </div>
+                        </div>
+                        <div class="banner-feature-item">
+                            <i class="fa-solid fa-highlighter feature-icon"></i>
+                            <div>
+                                <h4>Destaques &amp; Notas</h4>
+                                <p>Realce frases e adicione anotações com armazenamento local.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================================================
+                 VIEW: BIBLIOTECA COMPLETA
+            ================================================== -->
+            <div class="app-view" id="view-library">
+                <div class="dashboard-scroll-container">
+                    <div class="dashboard-header">
+                        <div class="header-welcome">
+                            <h2>Minha Biblioteca</h2>
+                            <p>Todos os seus documentos em um só lugar.</p>
+                        </div>
+                        <div class="header-right">
+                            <div class="search-bar-premium">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="libSearchInput" placeholder="Buscar documento..." oninput="app.filterLibrary(this.value)">
+                            </div>
+                            <button class="btn btn-primary" onclick="document.getElementById('fileInputLib').click()" style="padding:10px 20px;font-size:0.85rem;border-radius:8px;display:flex;align-items:center;gap:8px;white-space:nowrap;">
+                                <i class="fa-solid fa-plus"></i> Adicionar
+                            </button>
+                            <input type="file" id="fileInputLib" accept=".pdf,.epub,.doc,.docx,.rtf,.mobi,.azw3,.fb2,.odt,.txt,.chm,.djvu" style="display:none;" onchange="app.handleFileSelect(this)">
+                        </div>
+                    </div>
+
+                    <!-- Zona de Drag & Drop -->
+                    <div class="upload-card" id="dropZone" onclick="document.getElementById('fileInputLib').click()" style="margin-bottom:10px;">
+                        <div class="upload-icon-wrapper">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                        </div>
+                        <h3>Arraste seu documento aqui</h3>
+                        <p>Ou clique para navegar nos arquivos</p>
+                        <span class="upload-formats">PDF, EPUB, DOC, DOCX, RTF, MOBI, AZW3, FB2, ODT, TXT, CHM, DJVU</span>
+                        <input type="file" id="fileInput" accept=".pdf,.epub,.doc,.docx,.rtf,.mobi,.azw3,.fb2,.odt,.txt,.chm,.djvu" style="display:none;" onchange="app.handleFileSelect(this)">
+                    </div>
+
+                    <div id="libGrid" class="library-grid-container"></div>
+                </div>
+            </div>
+
+            <!-- ==================================================
+                 VIEW: LEITOR (3 Colunas)
+            ================================================== -->
+            <div class="app-view" id="view-reader" style="display:flex;flex-direction:column;height:100%;">
+
+                <!-- Banner decorativo superior -->
+                <div class="reader-decor-banner">
+                    <div class="decor-logo-area">
+                        <div class="decor-logo-icon"><i class="fa-solid fa-book-open-reader"></i></div>
+                        <div class="decor-logo-text">
+                            <h3 id="readerDocTitle">Nenhum documento</h3>
+                            <p>MODO LEITURA · OCR AI</p>
+                        </div>
+                    </div>
+                    <div class="decor-indicators">
+                        <span class="ind-item"><i class="fa-solid fa-list-ol"></i> Frase <span id="current-sentence-num">0</span>/<span id="total-sentences-num">0</span></span>
+                        <span class="ind-item"><i class="fa-solid fa-book-bookmark"></i> <span id="current-page-badge">Pág 1</span></span>
+                        <span class="ind-item">
+                            <button class="btn btn-action" id="bookmarkBtn" onclick="app.addBookmark()" title="Marcar frase" style="background:rgba(255,255,255,0.08);border:none;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:0.75rem;font-weight:600;">
+                                <i class="fa-regular fa-bookmark"></i> Marcar
+                            </button>
+                        </span>
+                        <span class="ind-item">
+                            <button onclick="app.showView('dashboard')" style="background:rgba(255,255,255,0.08);border:none;color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:0.75rem;font-weight:600;">
+                                <i class="fa-solid fa-arrow-left"></i> Home
+                            </button>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Layout 3 Colunas -->
+                <div class="workspace-col-layout">
+
+                    <!-- COLUNA 1: Lista de Documentos -->
+                    <div class="workspace-col-left">
+                        <div class="col-header">
+                            <h3>Biblioteca</h3>
+                            <button class="btn-upload-col" onclick="document.getElementById('fileInputReader').click()" title="Adicionar arquivo">
+                                <i class="fa-solid fa-plus"></i>
+                            </button>
+                            <input type="file" id="fileInputReader" accept=".pdf,.epub,.doc,.docx,.rtf,.mobi,.azw3,.fb2,.odt,.txt,.chm,.djvu" style="display:none;" onchange="app.handleFileSelect(this)">
+                        </div>
+                        <div class="col-search-wrapper">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" placeholder="Buscar..." oninput="app.filterLibrary(this.value)">
+                        </div>
+                        <div class="col-list-scroll" id="readerLibList">
+                            <!-- Preenchido dinamicamente pelo JS -->
+                        </div>
+                    </div>
+
+                    <!-- COLUNA 2: Área de Leitura Principal -->
+                    <div class="workspace-col-center">
+                        <div class="reading-sheet-card">
+
+                            <!-- Cabeçalho da Folha -->
+                            <div class="sheet-header">
+                                <div class="sheet-title-info">
+                                    <h4 id="sheetDocTitle">Selecione um documento</h4>
+                                    <span class="page-badge" id="sheetPageBadge">Pág 1 de 1</span>
+                                </div>
+                                <div class="sheet-mode-tabs">
+                                    <button class="sheet-tab-btn active" id="tab-focus" onclick="app.switchTab('focus')">
+                                        <i class="fa-solid fa-font"></i> Texto
+                                    </button>
+                                    <button class="sheet-tab-btn" id="tab-pdf" onclick="app.switchTab('pdf')">
+                                        <i class="fa-solid fa-file-pdf"></i> Original
+                                    </button>
+                                </div>
+                                <div style="display:flex;gap:8px;">
+                                    <button class="btn-sheet-bookmark" onclick="app.addBookmark()" title="Marcar frase"><i class="fa-regular fa-bookmark"></i></button>
+                                    <button class="btn-sheet-panel" onclick="app.toggleSidebar()" title="Painel Lateral"><i class="fa-solid fa-list-ul"></i></button>
+                                </div>
+                            </div>
+
+                            <!-- Corpo com o texto -->
+                            <div class="sheet-body-scroll" id="textDisplayContainer">
+
+                                <!-- ABA TEXTO REFLUXADO -->
+                                <div class="workspace-tab-content active" id="workspace-focus">
+                                    <div class="reader-content-width" id="textDisplay">
+                                        <!-- Frases renderizadas via JS -->
+                                    </div>
+                                </div>
+
+                                <!-- ABA PDF ORIGINAL -->
+                                <div class="workspace-tab-content" id="workspace-pdf" style="height:100%;">
+                                    <div class="pdf-viewer-container" style="height:100%;">
+                                        <div class="pdf-toolbar">
+                                            <div class="pdf-pagination">
+                                                <button class="btn-pdf-nav" onclick="app.prevPdfPage()"><i class="fa-solid fa-chevron-left"></i></button>
+                                                <span>Pg <span id="pdf-current-page">1</span>/<span id="pdf-total-pages">1</span></span>
+                                                <button class="btn-pdf-nav" onclick="app.nextPdfPage()"><i class="fa-solid fa-chevron-right"></i></button>
+                                            </div>
+                                            <div class="pdf-zoom">
+                                                <button class="btn-pdf-nav" onclick="app.zoomPdf(-0.2)"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+                                                <span id="pdf-zoom-level">100%</span>
+                                                <button class="btn-pdf-nav" onclick="app.zoomPdf(0.2)"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+                                            </div>
+                                            <div class="pdf-sync-status" id="pdfSyncStatus">
+                                                <i class="fa-solid fa-rotate animate-spin"></i> Sincronizando...
+                                            </div>
+                                        </div>
+                                        <div class="pdf-canvas-wrapper" id="pdfCanvasWrapper">
+                                            <canvas id="pdfCanvas"></canvas>
+                                            <div id="bookPageView" class="book-page-content" style="display:none;"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Player Integrado na Folha -->
+                            <div class="sheet-player-controls-panel" id="sheetPlayerPanel">
+                                <!-- Waveform animado -->
+                                <div class="sheet-player-waveform" id="sheetWaveform">
+                                    <span></span><span></span><span></span><span></span><span></span>
+                                    <span></span><span></span><span></span><span></span><span></span>
+                                    <span></span><span></span><span></span><span></span><span></span>
+                                </div>
+
+                                <!-- Barra de Progresso -->
+                                <div class="sheet-progress-section">
+                                    <span class="sheet-time" id="time-elapsed">00:00</span>
+                                    <div class="sheet-progress-bar-bg" id="progressBar" onclick="app.seek(event)">
+                                        <div class="sheet-progress-bar-fill" id="progressFill"></div>
+                                    </div>
+                                    <span class="sheet-time" id="time-remaining">00:00</span>
+                                </div>
+
+                                <!-- Botões de controle -->
+                                <div class="sheet-controls-row">
+                                    <div class="sentence-info-col">
+                                        Frase <span id="current-sentence-num-2">0</span>/<span id="total-sentences-num-2">0</span>
+                                    </div>
+                                    <div class="playback-buttons-col">
+                                        <button class="btn-playback-action" onclick="app.restart()" title="Recomeçar (Ctrl+Shift+L)">
+                                            <i class="fa-solid fa-backward-step"></i>
+                                        </button>
+                                        <button class="btn-playback-action" onclick="app.skipBack()" title="Retroceder (←)">
+                                            <i class="fa-solid fa-rotate-left"></i>
+                                        </button>
+                                        <button class="btn-playback-play" id="playBtn" onclick="app.togglePlay()" title="Play/Pause (Espaço)">
+                                            <i class="fa-solid fa-play"></i>
+                                        </button>
+                                        <button class="btn-playback-action" onclick="app.skipForward()" title="Avançar (→)">
+                                            <i class="fa-solid fa-rotate-right"></i>
+                                        </button>
+                                        <button class="btn-playback-action" onclick="app.stop()" title="Parar (Ctrl+Q)" style="color:#FF4D4D;">
+                                            <i class="fa-solid fa-stop"></i>
+                                        </button>
+                                    </div>
+                                    <div class="volume-mute-col">
+                                        <i class="fa-solid fa-volume-high" id="volume-icon"></i>
+                                        <input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="1" oninput="app.changeVolume(this.value)">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- COLUNA 3: Ferramentas -->
+                    <div class="workspace-col-right">
+                        <h3>Ferramentas</h3>
+                        <div class="tools-buttons-stack">
+                            <button class="tool-btn" onclick="app.toggleSettingsDrawer()">
+                                <div class="tool-icon bg-blue"><i class="fa-solid fa-sliders"></i></div>
+                                <div class="tool-info">
+                                    <h4>Configurações</h4>
+                                    <span>Voz, fonte, tema</span>
+                                </div>
+                            </button>
+                            <button class="tool-btn" onclick="app.toggleSidebar()">
+                                <div class="tool-icon bg-orange"><i class="fa-regular fa-bookmark"></i></div>
+                                <div class="tool-info">
+                                    <h4>Marcadores</h4>
+                                    <span>Seus pontos salvos</span>
+                                </div>
+                            </button>
+                            <button class="tool-btn" onclick="app.toggleSidebar()">
+                                <div class="tool-icon bg-teal"><i class="fa-solid fa-highlighter"></i></div>
+                                <div class="tool-info">
+                                    <h4>Destaques</h4>
+                                    <span>Notas e realces</span>
+                                </div>
+                            </button>
+                            <button class="tool-btn" onclick="app.toggleSidebar()">
+                                <div class="tool-icon bg-indigo"><i class="fa-solid fa-list-check"></i></div>
+                                <div class="tool-info">
+                                    <h4>Sumário</h4>
+                                    <span>Índice do doc.</span>
+                                </div>
+                            </button>
+                            <button class="tool-btn" onclick="app.showView('stats')">
+                                <div class="tool-icon bg-purple"><i class="fa-solid fa-chart-line"></i></div>
+                                <div class="tool-info">
+                                    <h4>Progresso</h4>
+                                    <span>Minha leitura</span>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                </div><!-- /workspace-col-layout -->
+            </div><!-- /view-reader -->
+
+            <!-- ==================================================
+                 VIEW: MARCADORES
+            ================================================== -->
+            <div class="app-view" id="view-bookmarks">
+                <div class="dashboard-scroll-container">
+                    <div class="dashboard-header">
+                        <div class="header-welcome">
+                            <h2>Marcadores &amp; Destaques</h2>
+                            <p>Todos os seus pontos salvos e notas.</p>
+                        </div>
+                    </div>
+                    <div id="bookmarksViewContent" style="background:#fff;border-radius:16px;border:1px solid #E2E8F0;padding:24px;min-height:300px;">
+                        <p style="color:#8A9FB4;text-align:center;padding:40px 0;">Abra um documento e adicione marcadores para vê-los aqui.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================================================
+                 VIEW: ESTATÍSTICAS
+            ================================================== -->
+            <div class="app-view" id="view-stats">
+                <div class="dashboard-scroll-container">
+                    <div class="dashboard-header">
+                        <div class="header-welcome">
+                            <h2>Estatísticas de Leitura</h2>
+                            <p>Acompanhe seu progresso de leitura.</p>
+                        </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;">
+                        <div style="background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:24px;text-align:center;">
+                            <div style="font-size:2rem;font-weight:800;color:#2E5BFF;" id="statTotalDocs">0</div>
+                            <div style="font-size:0.85rem;color:#5A6D85;margin-top:4px;">Documentos na biblioteca</div>
+                        </div>
+                        <div style="background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:24px;text-align:center;">
+                            <div style="font-size:2rem;font-weight:800;color:#00B488;" id="statTotalSentences">0</div>
+                            <div style="font-size:0.85rem;color:#5A6D85;margin-top:4px;">Frases lidas no total</div>
+                        </div>
+                        <div style="background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:24px;text-align:center;">
+                            <div style="font-size:2rem;font-weight:800;color:#FFB300;" id="statTotalBookmarks">0</div>
+                            <div style="font-size:0.85rem;color:#5A6D85;margin-top:4px;">Marcadores salvos</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main><!-- /app-main -->
+    </div><!-- /app-layout -->
+
+    <!-- ============================================================
+         PAINEL LATERAL (Marcadores, Destaques, Sumário)
+    ============================================================ -->
+    <div id="sidePanel" class="side-panel">
+        <div class="panel-header">
+            <h3>Navegação &amp; Notas</h3>
+            <button class="btn btn-close-panel" onclick="app.toggleSidebar()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="panel-tabs">
+            <button class="panel-tab-btn active" id="ptab-bookmarks" onclick="app.switchPanelTab('bookmarks')">
+                <i class="fa-regular fa-bookmark"></i> Marcadores
+            </button>
+            <button class="panel-tab-btn" id="ptab-notes" onclick="app.switchPanelTab('notes')">
+                <i class="fa-regular fa-highlighter"></i> Destaques
+            </button>
+            <button class="panel-tab-btn" id="ptab-outline" onclick="app.switchPanelTab('outline')">
+                <i class="fa-solid fa-list-check"></i> Sumário
+            </button>
+        </div>
+        <div class="panel-content-area" id="panelContent">
+            <!-- Preenchido via JS -->
+        </div>
+    </div>
+
+    <!-- ============================================================
+         GAVETA DE CONFIGURAÇÕES (Deslizante - direita)
+    ============================================================ -->
+    <div class="settings-drawer" id="settingsDrawer">
+        <div class="settings-drawer-header">
+            <h3><i class="fa-solid fa-sliders"></i> Configurações</h3>
+            <button class="btn-close-drawer" onclick="app.toggleSettingsDrawer()"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- Abas da Gaveta -->
+        <div class="drawer-tabs">
+            <button class="drawer-tab-btn active" id="dtab-audio" onclick="app.switchDrawerTab('audio')">
+                <i class="fa-solid fa-volume-high"></i> Voz &amp; Áudio
+            </button>
+            <button class="drawer-tab-btn" id="dtab-reading" onclick="app.switchDrawerTab('reading')">
+                <i class="fa-solid fa-book-open"></i> Aparência
+            </button>
+        </div>
+
+        <!-- Painel 1: Áudio -->
+        <div class="drawer-panel active" id="dpanel-audio">
+            <div class="drawer-grid">
+                <div class="drawer-col">
+                    <label for="voiceSelect"><i class="fa-solid fa-language"></i> Voz do Sistema</label>
+                    <select id="voiceSelect" onchange="app.changeVoice()"></select>
+                    <span class="voice-hint">Dica: Use Microsoft Edge para vozes Natural ultra-realistas.</span>
+                    <div class="edge-alert" id="edgeAlert" style="display:none;">
+                        <i class="fa-solid fa-circle-info"></i>
+                        <span>Para vozes ultra-realistas, use o <strong>Microsoft Edge</strong>.</span>
+                    </div>
+                </div>
+                <div class="drawer-col">
+                    <label for="rateSelect"><i class="fa-solid fa-gauge-high"></i> Velocidade (<span id="rateVal">1.0x</span>)</label>
+                    <input type="range" id="rateSelect" min="0.5" max="2.0" step="0.1" value="1.0" oninput="app.changeRate(this.value)">
+                </div>
+                <div class="drawer-col">
+                    <label for="pitchSelect"><i class="fa-solid fa-waveform-lines"></i> Tom / Pitch (<span id="pitchVal">1.0</span>)</label>
+                    <input type="range" id="pitchSelect" min="0.5" max="1.5" step="0.1" value="1.0" oninput="app.changePitch(this.value)">
+                </div>
+                <div class="drawer-col">
+                    <label for="sleepTimer"><i class="fa-solid fa-clock-rotate-left"></i> Timer de Suspensão</label>
+                    <div class="sleep-timer-input-group">
+                        <select id="sleepTimer" onchange="app.setSleepTimer(this.value)">
+                            <option value="0">Desativado</option>
+                            <option value="5">5 Minutos</option>
+                            <option value="15">15 Minutos</option>
+                            <option value="30">30 Minutos</option>
+                            <option value="60">1 Hora</option>
+                        </select>
+                        <span class="sleep-countdown" id="sleepCountdown">00:00</span>
+                    </div>
+                </div>
+            </div>
+            <div class="drawer-footer">
+                <label class="toggle-switch">
+                    <input type="checkbox" id="autoscrollToggle" checked onchange="app.toggleAutoscroll(this.checked)">
+                    <span class="slider"></span>
+                    Auto-scroll (Manter frase focada)
+                </label>
+                <button class="btn-text-action" onclick="app.resetAudioSystem()" title="Reinicia o sintetizador caso trave">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Destravar Voz
+                </button>
+            </div>
+        </div>
+
+        <!-- Painel 2: Aparência / Leitura -->
+        <div class="drawer-panel" id="dpanel-reading">
+            <div class="drawer-grid">
+                <div class="drawer-col">
+                    <label for="fontFamilySelect"><i class="fa-solid fa-font"></i> Fonte Face</label>
+                    <select id="fontFamilySelect" onchange="app.changeFontFamily(this.value)">
+                        <option value="'Inter', sans-serif">Inter (Sans-Serif)</option>
+                        <option value="'Outfit', sans-serif">Outfit (Moderna)</option>
+                        <option value="Georgia, serif">Georgia (Clássica)</option>
+                        <option value="'EB Garamond', Garamond, serif">Garamond (Livro)</option>
+                        <option value="'Roboto', sans-serif">Roboto (Limpa)</option>
+                        <option value="'Open-Dyslexic', sans-serif">OpenDyslexic (Acessibilidade)</option>
+                    </select>
+                </div>
+                <div class="drawer-col">
+                    <label for="fontSizeSelect"><i class="fa-solid fa-text-height"></i> Tamanho da Fonte (<span id="fontSizeVal">20px</span>)</label>
+                    <input type="range" id="fontSizeSelect" min="14" max="32" step="1" value="20" oninput="app.changeFontSize(this.value)">
+                </div>
+                <div class="drawer-col">
+                    <label for="fontWeightSelect"><i class="fa-solid fa-bold"></i> Espessura da Fonte</label>
+                    <select id="fontWeightSelect" onchange="app.changeFontWeight(this.value)">
+                        <option value="300">Light (300)</option>
+                        <option value="400" selected>Regular (400)</option>
+                        <option value="500">Medium (500)</option>
+                        <option value="700">Bold (700)</option>
+                    </select>
+                </div>
+                <div class="drawer-col">
+                    <label for="lineHeightSelect"><i class="fa-solid fa-arrows-up-down"></i> Espaçamento (<span id="lineHeightVal">1.8</span>)</label>
+                    <input type="range" id="lineHeightSelect" min="1.4" max="2.4" step="0.1" value="1.8" oninput="app.changeLineHeight(this.value)">
+                </div>
+                <div class="drawer-col">
+                    <label for="textAlignSelect"><i class="fa-solid fa-align-justify"></i> Alinhamento</label>
+                    <select id="textAlignSelect" onchange="app.changeTextAlign(this.value)">
+                        <option value="justify" selected>Justificado</option>
+                        <option value="left">Esquerda</option>
+                        <option value="center">Centralizado</option>
+                        <option value="right">Direita</option>
+                    </select>
+                </div>
+                <div class="drawer-col">
+                    <label for="pageMarginSelect"><i class="fa-solid fa-left-right"></i> Margens (<span id="pageMarginVal">normal</span>)</label>
+                    <select id="pageMarginSelect" onchange="app.changePageMargin(this.value)">
+                        <option value="narrow">Estreita</option>
+                        <option value="normal" selected>Normal</option>
+                        <option value="wide">Larga</option>
+                    </select>
+                </div>
+                <div class="drawer-col">
+                    <label for="pageModeSelect"><i class="fa-solid fa-book-open"></i> Modo de Páginas</label>
+                    <select id="pageModeSelect" onchange="app.changePageMode(this.value)">
+                        <option value="scroll" selected>Scroll Contínuo</option>
+                        <option value="page">Página por Página</option>
+                    </select>
+                </div>
+                <div class="drawer-col">
+                    <label><i class="fa-solid fa-palette"></i> Tema de Cores</label>
+                    <div class="theme-picker-grid">
+                        <button class="theme-dot theme-dot-dark" onclick="app.setThemeMode('dark')" title="Escuro"></button>
+                        <button class="theme-dot theme-dot-light" onclick="app.setThemeMode('light')" title="Claro"></button>
+                        <button class="theme-dot theme-dot-sepia" onclick="app.setThemeMode('sepia')" title="Sépia"></button>
+                        <button class="theme-dot theme-dot-slate" onclick="app.setThemeMode('slate')" title="Grafite"></button>
+                        <button class="theme-dot theme-dot-emerald" onclick="app.setThemeMode('emerald')" title="Verde"></button>
+                        <button class="theme-dot theme-dot-contrast" onclick="app.setThemeMode('contrast')" title="Alto Contraste"></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         POPOVER DE SELEÇÃO DE TEXTO
+    ============================================================ -->
+    <div class="text-selection-popover" id="selectionPopover">
+        <div class="colors-row">
+            <button class="color-dot yellow" onclick="app.applyHighlight('highlight-yellow')" title="Amarelo"></button>
+            <button class="color-dot green" onclick="app.applyHighlight('highlight-green')" title="Verde"></button>
+            <button class="color-dot blue" onclick="app.applyHighlight('highlight-blue')" title="Azul"></button>
+            <button class="color-dot pink" onclick="app.applyHighlight('highlight-pink')" title="Rosa"></button>
+        </div>
+        <div class="popover-divider"></div>
+        <button class="popover-btn" onclick="app.openNoteModalFromSelection()"><i class="fa-solid fa-comment-dots"></i> Nota</button>
+        <button class="popover-btn" onclick="app.lookupWordFromSelection()"><i class="fa-solid fa-book-open"></i> Traduzir</button>
+        <button class="popover-btn delete-btn" id="removeHighlightBtn" onclick="app.removeHighlight()"><i class="fa-solid fa-trash-can"></i> Limpar</button>
+    </div>
+
+    <!-- ============================================================
+         MODAL: ANOTAÇÃO
+    ============================================================ -->
+    <div class="modal-overlay" id="noteModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Anotação de Texto</h3>
+                <button class="modal-close" onclick="app.closeNoteModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="sentence-preview" id="modalSentencePreview">"Exemplo de frase..."</p>
+                <div class="form-group">
+                    <label for="noteText">Sua nota ou observação:</label>
+                    <textarea id="noteText" placeholder="Escreva algo importante sobre esta frase..." rows="4"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="app.closeNoteModal()">Cancelar</button>
+                <button class="btn btn-primary" onclick="app.saveNote()">Salvar Anotação</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         MODAL: ATALHOS DE TECLADO
+    ============================================================ -->
+    <div class="modal-overlay" id="shortcutsModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Atalhos de Teclado</h3>
+                <button class="modal-close" onclick="app.toggleShortcutsModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="shortcuts-grid">
+                    <div class="shortcut-item"><kbd>Espaço</kbd> <span>Reproduzir / Pausar</span></div>
+                    <div class="shortcut-item"><kbd>←</kbd> <span>Retroceder 1 frase</span></div>
+                    <div class="shortcut-item"><kbd>→</kbd> <span>Avançar 1 frase</span></div>
+                    <div class="shortcut-item"><kbd>↑</kbd> <span>Aumentar volume</span></div>
+                    <div class="shortcut-item"><kbd>↓</kbd> <span>Diminuir volume</span></div>
+                    <div class="shortcut-item"><kbd>Ctrl</kbd>+<kbd>Q</kbd> <span>Parar leitura</span></div>
+                    <div class="shortcut-item"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> <span>Recomeçar do início</span></div>
+                    <div class="shortcut-item"><kbd>Esc</kbd> <span>Fechar modais</span></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="app.toggleShortcutsModal()">Entendi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         MODAL: DICIONÁRIO / TRADUÇÃO
+    ============================================================ -->
+    <div class="modal-overlay" id="dictModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="dictWord">Definição</h3>
+                <button class="modal-close" onclick="app.closeDictModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div id="dictLoading" class="dict-loading">
+                    <i class="fa-solid fa-circle-notch animate-spin"></i> Pesquisando definição...
+                </div>
+                <div id="dictResult" class="dict-result" style="display:none;"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="app.closeDictModal()">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         OVERLAY DE LOADING (Upload / OCR)
+    ============================================================ -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-panel">
+            <div class="spinner-wrapper">
+                <div class="spinner"></div>
+                <div class="spinner-core"></div>
+            </div>
+            <h3 id="loadingText">Enviando arquivo...</h3>
+            <div class="loading-progress-bar-container" id="loadingProgressBarContainer">
+                <div class="loading-progress-bar-fill" id="loadingProgressFill"></div>
+            </div>
+            <span class="loading-percent" id="loadingPercent">0%</span>
+            <div class="ocr-badge animate-pulse" id="ocrBadge">
+                <i class="fa-solid fa-robot"></i> OCR Inteligente Ativo
+            </div>
+            <p class="loading-subtext" id="loadingSubtext">O arquivo está sendo enviado e analisado no servidor.</p>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         NOTIFICAÇÕES (Toasts)
+    ============================================================ -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- ============================================================
+         SCRIPT PRINCIPAL DO FRONTEND
+    ============================================================ -->
+    <script src="app.js"></script>
+</body>
+</html>
